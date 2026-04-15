@@ -100,33 +100,33 @@
 </head>
 <body>
 
-<!-- ══ CHOIX DU SERVEUR (superposé) ══ -->
+
 <div id="ecran-choix-serveur">
-  <h1>🎨 Paint-Fighter</h1>
-  <button class="btn-serveur ably" id="btn-choix-ably">☁️ Ably Cloud</button>
-  <button class="btn-serveur local" id="btn-choix-local">🏠 Serveur Local</button>
+  <h1>Paint-Fighter</h1>
+  <button class="btn-serveur ably" id="btn-choix-ably">Ably Cloud</button>
+  <button class="btn-serveur local" id="btn-choix-local">Serveur Local</button>
   <div id="div-adresse-locale" style="display:none;">
     <input id="champ-adresse-locale" type="text" placeholder="ws://localhost:8765" value="ws://localhost:8765"/>
-    <button class="btn-serveur local" id="btn-valider-local">✅ Connexion locale</button>
+    <button class="btn-serveur local" id="btn-valider-local">Connexion locale</button>
   </div>
   <p id="erreur-serveur" style="color:#e74c3c;"></p>
 </div>
 
-<!-- ══ CONNEXION (pseudo/équipe) ══ -->
+
 <div id="ecran-connexion" class="hidden">
-  <h2>👤 Identité</h2>
-  <input id="champ-pseudo" type="text" placeholder="Ton pseudo" maxlength="12" autocomplete="off"/>
+  <h2>Pseudo</h2>
+  <input id="champ-pseudo" type="text" placeholder="Pseudo (5 max)" maxlength="5" autocomplete="off"/>
   <div class="grille-equipes">
-    <button class="bouton-equipe selectionne" id="btn-rouge" onclick="choisirEquipe('red',this)">🔴 Rouge</button>
-    <button class="bouton-equipe"             id="btn-bleu"  onclick="choisirEquipe('blue',this)">🔵 Bleu</button>
-    <button class="bouton-equipe"             id="btn-vert"  onclick="choisirEquipe('green',this)">🟢 Vert</button>
-    <button class="bouton-equipe"             id="btn-jaune" onclick="choisirEquipe('yellow',this)">🟡 Jaune</button>
+    <button class="bouton-equipe selectionne" id="btn-rouge" onclick="choisirEquipe('red',this)">Rouge</button>
+    <button class="bouton-equipe"             id="btn-bleu"  onclick="choisirEquipe('blue',this)">Bleu</button>
+    <button class="bouton-equipe"             id="btn-vert"  onclick="choisirEquipe('green',this)">Vert</button>
+    <button class="bouton-equipe"             id="btn-jaune" onclick="choisirEquipe('yellow',this)">Jaune</button>
   </div>
   <button id="btn-jouer" onclick="rejoindre()">Rejoindre !</button>
   <p id="erreur">Choisis un pseudo !</p>
 </div>
 
-<!-- ══ JEU (inchangé) ══ -->
+
 <div id="ecran-jeu">
   <div id="barre-haut">
     <span><span id="point-statut"></span><span id="texte-statut">Connexion...</span></span>
@@ -138,12 +138,12 @@
       <div class="boule-joystick" id="boule-gauche"></div>
     </div>
     <div id="zone-centre">
-      <span id="label-gauche">🕹 Bouger</span>
+      <span id="label-gauche">Bouger</span>
       <div id="indicateur-recharge">
         <div id="recharge-arc"></div>
         <span id="texte-recharge">Prêt!</span>
       </div>
-      <span id="label-droite">🎯 Tirer</span>
+      <span id="label-droite">Tirer</span>
     </div>
     <div class="zone-joystick" id="zone-droite">
       <div class="boule-joystick" id="boule-droite"></div>
@@ -154,25 +154,18 @@
 </div>
 
 <script>
-// ═══════════════════════════════════════════════════════════════════════════════
-// CONFIGURATION
-// ═══════════════════════════════════════════════════════════════════════════════
 const CLE_ABLY        = 'QBQUzw.lH921A:hAHTowTy0mKIJb7T92JHlEIccdFoP1NfHYrxBhJ8KgQ';
 const NOM_CANAL       = 'inputs';
-const INTERVALLE_MS   = 100;  
-const DELAI_RECHARGE  = 3; // secondes
+const INTERVALLE_MS   = 30;  
+const DELAI_RECHARGE  = 5; 
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// VARIABLES GLOBALES
-// ═══════════════════════════════════════════════════════════════════════════════
-let modeActuel = null;               // 'ably' ou 'local'
+let modeActuel = null;              
 let adresseLocale = 'ws://localhost:8765';
 
 let equipeChoisie  = 'red';
 let idJoueur       = null;
 let pseudo         = '';
 
-// Objets de connexion
 let canalAbly      = null;
 let connexionAbly  = null;
 let webSocket      = null;
@@ -199,12 +192,21 @@ const bouleGauche = document.getElementById('boule-gauche');
 const zoneDroite  = document.getElementById('zone-droite');
 const bouleDroite = document.getElementById('boule-droite');
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// GESTION DES ÉCRANS
-// ═══════════════════════════════════════════════════════════════════════════════
 const ecranChoix = document.getElementById('ecran-choix-serveur');
 const ecranConnexion = document.getElementById('ecran-connexion');
 const ecranJeu = document.getElementById('ecran-jeu');
+
+const BAN_LIST = ['admin', 'modo', 'moderateur', 'fuck', 'shit', 'connard', 'salope', 'pute', 'hitler', 'nazi'];
+
+function estPseudoValide(pseudo) {
+    if (pseudo.length > 5) {
+        return { valide: false, raison: "Le pseudo doit faire 5 lettres maximum." };
+    }
+    if (BAN_LIST.includes(pseudo.toLowerCase())) {
+        return { valide: false, raison: "Pseudo interdit." };
+    }
+    return { valide: true };
+}
 
 function afficherEcran(nom) {
   ecranChoix.classList.add('hidden');
@@ -215,9 +217,6 @@ function afficherEcran(nom) {
   else if (nom === 'jeu') ecranJeu.style.display = 'flex';
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ÉTAPE 1 : CHOIX DU SERVEUR
-// ═══════════════════════════════════════════════════════════════════════════════
 document.getElementById('btn-choix-ably').addEventListener('click', () => {
   modeActuel = 'ably';
   afficherEcran('connexion');
@@ -227,11 +226,11 @@ const btnLocal = document.getElementById('btn-choix-local');
 const divAdresse = document.getElementById('div-adresse-locale');
 
 btnLocal.addEventListener('click', () => {
-  // Affiche le champ d'adresse s'il est caché
+  
   if (divAdresse.style.display === 'none') {
     divAdresse.style.display = 'flex';
   } else {
-    // Si déjà affiché, on valide directement
+    
     validerAdresseLocale();
   }
 });
@@ -247,9 +246,6 @@ function validerAdresseLocale() {
 
 document.getElementById('btn-valider-local').addEventListener('click', validerAdresseLocale);
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ÉTAPE 2 : PSEUDO & ÉQUIPE
-// ═══════════════════════════════════════════════════════════════════════════════
 function choisirEquipe(equipe, bouton) {
   equipeChoisie = equipe;
   document.querySelectorAll('.bouton-equipe').forEach(b => b.classList.remove('selectionne'));
@@ -258,7 +254,22 @@ function choisirEquipe(equipe, bouton) {
 
 function rejoindre() {
   pseudo = document.getElementById('champ-pseudo').value.trim();
-  if (!pseudo) { document.getElementById('erreur').style.display='block'; return; }
+  const erreurElem = document.getElementById('erreur');
+  
+  if (!pseudo) {
+    erreurElem.style.display = 'block';
+    erreurElem.textContent = "Choisis un pseudo !";
+    return;
+  }
+
+  const validation = estPseudoValide(pseudo);
+  if (!validation.valide) {
+    erreurElem.style.display = 'block';
+    erreurElem.textContent = validation.raison;
+    return;
+  }
+
+  erreurElem.style.display = 'none';
   idJoueur = Math.random().toString(36).substring(2, 10);
   document.documentElement.style.setProperty('--couleur-equipe', COULEURS[equipeChoisie]);
   afficherEcran('jeu');
@@ -269,10 +280,6 @@ function rejoindre() {
     seConnecterLocal();
   }
 }
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// CONNEXION ABLY
-// ═══════════════════════════════════════════════════════════════════════════════
 function seConnecterAbly() {
   connexionAbly = new Ably.Realtime({ key: CLE_ABLY });
   canalAbly = connexionAbly.channels.get(NOM_CANAL);
@@ -285,10 +292,6 @@ function seConnecterAbly() {
     mettreAJourStatut('Erreur Ably: ' + err.reason, false);
   });
 }
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// CONNEXION WEBSOCKET LOCAL
-// ═══════════════════════════════════════════════════════════════════════════════
 function seConnecterLocal() {
   mettreAJourStatut('Connexion locale...', false);
   webSocket = new WebSocket(adresseLocale);
@@ -301,7 +304,6 @@ function seConnecterLocal() {
 
 webSocket.onerror = (e) => {
     mettreAJourStatut('Erreur WebSocket', false);
-    // Affiche l'erreur dans la console et dans le statut
     console.error('WebSocket error', e);
     document.getElementById('texte-statut').textContent = 'Erreur WebSocket (voir console)';
 };
@@ -316,9 +318,7 @@ webSocket.onerror = (e) => {
   };
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ENVOI DE MESSAGES
-// ═══════════════════════════════════════════════════════════════════════════════
+
 function publier(donnees) {
   const message = {
     ...donnees,
@@ -348,9 +348,6 @@ function mettreAJourStatut(texte, ok) {
   ok ? pt.classList.add('connecte') : pt.classList.remove('connecte');
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// GESTION DES JOYSTICKS (INCHANGÉE)
-// ═══════════════════════════════════════════════════════════════════════════════
 function deplacerBouleGauche(cx, cy) {
   const rect = zoneGauche.getBoundingClientRect();
   const centreX = rect.left + rect.width / 2;
@@ -372,6 +369,7 @@ function reinitBouleGauche() {
 }
 
 function deplacerBouleDroite(cx, cy) {
+  if (!peutTirer) return;
   const rect = zoneDroite.getBoundingClientRect();
   const centreX = rect.left + rect.width / 2;
   const centreY = rect.top + rect.height / 2;
@@ -396,12 +394,25 @@ function deplacerBouleDroite(cx, cy) {
 }
 
 function reinitBouleDroite() {
+  if (!peutTirer) {
+    bouleDroite.style.transform = 'translate(-50%, -50%)';
+    bouleDroite.style.backgroundColor = "rgba(255,255,255,0.6)";
+    debutCharge = 0;
+    niveauCharge = 0;
+    viseX = 0;
+    viseY = 0;
+    return;
+  }
+
   if (viseX !== 0 || viseY !== 0) {
     tirer(viseX, viseY, niveauCharge);
   }
   bouleDroite.style.transform = 'translate(-50%, -50%)';
   bouleDroite.style.backgroundColor = "rgba(255,255,255,0.6)";
-  debutCharge = 0; niveauCharge = 0; viseX = 0; viseY = 0;
+  debutCharge = 0;
+  niveauCharge = 0;
+  viseX = 0;
+  viseY = 0;
 }
 
 function tirer(dirX, dirY, puissance) {
@@ -421,9 +432,6 @@ function tirer(dirX, dirY, puissance) {
   }, 1000);
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ÉVÉNEMENTS TACTILES
-// ═══════════════════════════════════════════════════════════════════════════════
 document.addEventListener('touchstart', e => {
   for (const t of e.changedTouches) {
     if (t.clientX < window.innerWidth / 2 && touchIdGauche === null) {
@@ -458,13 +466,13 @@ document.addEventListener('touchend', e => {
   }
 });
 
-// Nettoyage
+
 window.addEventListener('beforeunload', () => {
   if (webSocket) webSocket.close();
   if (connexionAbly) connexionAbly.close();
 });
 
-// Initialisation : on commence sur l'écran de choix du serveur
+
 afficherEcran('choix');
 </script>
 </body>
